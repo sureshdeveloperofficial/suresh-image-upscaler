@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Super Resolution</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 2.5rem;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #8892b0;
+            margin-bottom: 30px;
+        }
+        
+        .upload-section {
+            background: #1e2a4a;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .scale-selector {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .scale-selector label {
+            color: #8892b0;
+            font-weight: 500;
+        }
+        
+        .scale-selector select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid #4a5568;
+            background: #0f1629;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        
+        .scale-selector select:focus {
+            outline: none;
+            border-color: #64ffda;
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #64ffda 0%, #00bfa5 100%);
+            color: #1a1a2e;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(100, 255, 218, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            background: #4a5568;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .drop-zone {
+            border: 2px dashed #4a5568;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #0f1629;
+            margin-bottom: 20px;
+        }
+        
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: #64ffda;
+            background: rgba(100, 255, 218, 0.1);
+        }
+        
+        .drop-zone input {
+            display: none;
+        }
+        
+        .drop-zone-icon {
+            font-size: 42px;
+            margin-bottom: 10px;
+        }
+        
+        .drop-zone-text {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+        
+        .drop-zone-subtext {
+            color: #4a5568;
+            font-size: 0.9rem;
+            margin-top: 8px;
+        }
+        
+        .selected-file {
+            display: none;
+            text-align: center;
+            padding: 15px;
+            background: #0f1629;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: #64ffda;
+        }
+        
+        .selected-file.visible {
+            display: block;
+        }
+        
+        .loader {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loader.visible {
+            display: block;
+        }
+        
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid #1e2a4a;
+            border-top: 5px solid #64ffda;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loader-text {
+            color: #8892b0;
+            font-size: 1.1rem;
+        }
+        
+        .preview-section {
+            display: none;
+        }
+        
+        .preview-section.visible {
+            display: block;
+        }
+        
+        .images-compare {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-top: 25px;
+        }
+        
+        .image-card {
+            background: #0f1629;
+            border-radius: 12px;
+            padding: 15px;
+            overflow: hidden;
+        }
+        
+        .image-card h3 {
+            color: #64ffda;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .image-card .image-wrapper {
+            width: 100%;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 200px;
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            max-height: 400px;
+        }
+        
+        .image-info {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #1e2a4a;
+            color: #8892b0;
+            font-size: 0.95rem;
+        }
+        
+        .image-info:last-child {
+            border-bottom: none;
+        }
+        
+        .image-info span:last-child {
+            color: #fff;
+            font-weight: 500;
+        }
+        
+        .result-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-download {
+            background: linear-gradient(135deg, #64ffda 0%, #00bfa5 100%);
+            color: #1a1a2e;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(100, 255, 218, 0.4);
+        }
+        
+        .error-message {
+            display: none;
+            background: #ff4444;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .error-message.visible {
+            display: block;
+        }
+        
+        .detected-info {
+            background: #0f1629;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+        }
+        
+        .detected-info div {
+            text-align: center;
+        }
+        
+        .detected-info .label {
+            color: #4a5568;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+        
+        .detected-info .value {
+            color: #64ffda;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .images-compare {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image Super Resolution</h1>
+        <p class="subtitle">AI-Powered CPU-Based Image Upscaling</p>
+        
+        <div class="upload-section">
+            <div class="controls">
+                <div class="scale-selector">
+                    <label for="scale">Scale Factor:</label>
+                    <select id="scale">
+                        <option value="2" selected>2x</option>
+                        <option value="4">4x</option>
+                    </select>
+                </div>
+                <button id="generateBtn" class="btn btn-primary" disabled>
+                    Generate Upscaled Image
+                </button>
+            </div>
+            
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="fileInput" accept="image/*">
+                <div class="drop-zone-icon">📁</div>
+                <div class="drop-zone-text">Click to upload or drag and drop</div>
+                <div class="drop-zone-subtext">Supports PNG, JPG, JPEG, BMP, WEBP</div>
+            </div>
+            
+            <div class="selected-file" id="selectedFile"></div>
+            
+            <div class="error-message" id="errorMessage"></div>
+            
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p class="loader-text">Processing image... Please wait</p>
+            </div>
+            
+            <div class="preview-section" id="previewSection">
+                <div class="images-compare">
+                    <div class="image-card">
+                        <h3>📥 Original Image</h3>
+                        <div class="image-wrapper">
+                            <img id="originalImage" src="" alt="Original">
+                        </div>
+                        <div class="image-info">
+                            <span>Dimensions</span>
+                            <span id="originalDims">-</span>
+                        </div>
+                    </div>
+                    <div class="image-card">
+                        <h3>📤 Upscaled Image</h3>
+                        <div class="image-wrapper">
+                            <img id="upscaledImage" src="" alt="Upscaled">
+                        </div>
+                        <div class="image-info">
+                            <span>Dimensions</span>
+                            <span id="upscaledDims">-</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="detected-info">
+                    <div>
+                        <div class="label">Detected Type</div>
+                        <div class="value" id="detectedType">-</div>
+                    </div>
+                    <div>
+                        <div class="label">Confidence</div>
+                        <div class="value" id="confidence">-</div>
+                    </div>
+                    <div>
+                        <div class="label">Scale</div>
+                        <div class="value" id="scaleValue">-</div>
+                    </div>
+                </div>
+                
+                <div class="result-actions">
+                    <a id="downloadBtn" class="btn btn-download" href="" download>
+                        ⬇️ Download Upscaled Image
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const generateBtn = document.getElementById('generateBtn');
+        const selectedFile = document.getElementById('selectedFile');
+        const loader = document.getElementById('loader');
+        const previewSection = document.getElementById('previewSection');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let currentFile = null;
+        
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        });
+        
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select a valid image file');
+                return;
+            }
+            
+            currentFile = file;
+            selectedFile.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            selectedFile.classList.add('visible');
+            generateBtn.disabled = false;
+            previewSection.classList.remove('visible');
+            hideError();
+            
+            document.getElementById('originalImage').src = URL.createObjectURL(file);
+        }
+        
+        generateBtn.addEventListener('click', async () => {
+            if (!currentFile) return;
+            
+            hideError();
+            loader.classList.add('visible');
+            previewSection.classList.remove('visible');
+            generateBtn.disabled = true;
+            
+            const formData = new FormData();
+            formData.append('file', currentFile);
+            formData.append('scale', document.getElementById('scale').value);
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                loader.classList.remove('visible');
+                generateBtn.disabled = false;
+                
+                if (data.success) {
+                    const img = new Image();
+                    img.onload = function() {
+                        document.getElementById('originalDims').textContent = 
+                            `${this.naturalWidth} × ${this.naturalHeight}`;
+                    };
+                    img.src = URL.createObjectURL(currentFile);
+                    
+                    document.getElementById('upscaledImage').src = data.output_url + '?t=' + Date.now();
+                    document.getElementById('detectedType').textContent = data.detected_type;
+                    document.getElementById('confidence').textContent = (data.confidence * 100).toFixed(1) + '%';
+                    document.getElementById('scaleValue').textContent = document.getElementById('scale').value + 'x';
+                    document.getElementById('upscaledDims').textContent = data.output_dims;
+                    document.getElementById('downloadBtn').href = data.output_url;
+                    
+                    previewSection.classList.add('visible');
+                } else {
+                    showError(data.error || 'Processing failed');
+                }
+            } catch (error) {
+                loader.classList.remove('visible');
+                generateBtn.disabled = false;
+                showError('Network error: ' + error.message);
+            }
+        });
+        
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('visible');
+        }
+        
+        function hideError() {
+            errorMessage.classList.remove('visible');
+        }
+    </script>
+</body>
+</html>
